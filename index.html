@@ -204,7 +204,7 @@
       padding: 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 16px; /* Evita el zoom automático de iOS */
+      font-size: 16px;
       font-family: inherit;
       background: #fff;
     }
@@ -226,7 +226,7 @@
     }
     .ean-actions button, .ean-actions label.btn-file {
       flex: 1;
-      min-width: 110px;
+      min-width: 105px;
       text-align: center;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -239,6 +239,68 @@
     }
     .ean-actions input[type="file"] { display: none; }
 
+    /* Resultados de búsqueda multi-fuente */
+    .search-results {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .search-results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .res-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .res-item:hover { background: #eff6ff; border-color: #93c5fd; }
+    .res-item img {
+      width: 46px; height: 46px; border-radius: 6px; object-fit: cover;
+      background: #e5e7eb; flex-shrink: 0;
+    }
+    .res-info { flex: 1; min-width: 0; }
+    .res-title { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-sub { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .src-tag {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      font-size: 0.7rem; font-weight: 600; margin-right: 4px;
+      background: #e5e7eb; color: #374151;
+    }
+    .src-tag.discogs { background: #111827; color: #fff; }
+    .src-tag.itunes { background: #fee2e2; color: #991b1b; }
+    .src-tag.mb { background: #ede9fe; color: #5b21b6; }
+
+    .ext-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .ext-links button {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      color: var(--muted);
+      background: var(--surface);
+    }
+
     #scannerWrap {
       display: none;
       position: relative;
@@ -249,11 +311,7 @@
       background: #000;
       aspect-ratio: 4 / 3;
     }
-    #scannerBox {
-      width: 100%;
-      height: 100%;
-      position: relative;
-    }
+    #scannerBox { width: 100%; height: 100%; position: relative; }
     #scannerBox video, #scannerBox canvas {
       width: 100% !important;
       height: 100% !important;
@@ -340,27 +398,41 @@
 
       <div class="grid">
         <div class="field full">
-          <label>Código de barras (EAN / UPC)</label>
+          <label>Código de barras (EAN / UPC) o búsqueda rápida</label>
           <div class="ean-box">
-            <input type="text" inputmode="numeric" id="f_ean" placeholder="Ej. 0021471259824" />
+            <input type="text" inputmode="numeric" id="f_ean" placeholder="Escanea o escribe el código (o busca por título abajo)" />
             <div class="ean-actions">
               <button type="button" id="btnScanLive" onclick="toggleScanner()">📷 Escáner vivo</button>
-              <label class="btn-file">📸 Foto al código
+              <label class="btn-file">📸 Foto código
                 <input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" />
               </label>
-              <button type="button" onclick="lookupMusicBrainz()">🔍 Buscar</button>
+              <button type="button" class="primary" onclick="lookupAllSources()">🔍 Buscar CD</button>
             </div>
           </div>
+
           <div id="scannerWrap">
             <div id="scannerBox"></div>
             <div class="scan-guide"><div class="scan-line"></div></div>
           </div>
+
           <div id="lookupStatus" class="status"></div>
+
+          <div id="searchResultsBox" class="search-results">
+            <div class="search-results-head">
+              <span>Elige la edición correcta:</span>
+              <button type="button" style="padding:2px 8px;font-size:0.75rem;" onclick="hideResults()">Cerrar</button>
+            </div>
+            <div id="searchResultsList"></div>
+          </div>
         </div>
 
         <div class="field full">
           <label>Obra / Título *</label>
-          <input type="text" id="f_titulo" required />
+          <input type="text" id="f_titulo" required placeholder="Ej. Les Misérables, Cinema Paradiso..." />
+          <div class="ext-links">
+            <button type="button" onclick="openExternalWeb('castalbums')">🎭 Consultar en CastAlbums</button>
+            <button type="button" onclick="openExternalWeb('soundtrack')">🎬 Consultar en SoundtrackCollector</button>
+          </div>
         </div>
 
         <div class="field">
@@ -432,7 +504,7 @@
 
         <div class="field full">
           <label>Listado de pistas (una por línea)</label>
-          <textarea id="f_pistas" rows="4"></textarea>
+          <textarea id="f_pistas" rows="5"></textarea>
         </div>
 
         <div class="field full">
@@ -479,6 +551,7 @@
 <script>
   const CACHE_KEY = 'cd_catalog_items_v1';
   const CFG_KEY = 'cd_catalog_cfg_v1';
+  const PLACEHOLDER_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e5e7eb"/></svg>';
   let items = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
   let scannerRunning = false;
   let scrollPos = 0;
@@ -525,6 +598,19 @@
     syncData();
   }
 
+  async function apiPost(bodyObj) {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.pin) { openConfig(); throw new Error('Falta configurar la conexión'); }
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ token: cfg.pin }, bodyObj))
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error en el servidor');
+    return data;
+  }
+
   async function syncData() {
     const cfg = getConfig();
     if (!cfg.url || !cfg.pin) { openConfig(); return; }
@@ -568,7 +654,7 @@
     cards.innerHTML = '';
 
     filtered.forEach(it => {
-      const img = it.portada_url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e5e7eb"/></svg>';
+      const img = it.portada_url || PLACEHOLDER_IMG;
 
       const tr = document.createElement('tr');
       tr.onclick = () => openForm(it);
@@ -611,6 +697,7 @@
   function openForm(item = null) {
     document.getElementById('cdForm').reset();
     document.getElementById('lookupStatus').textContent = '';
+    hideResults();
     stopScanner();
     if (item) {
       document.getElementById('modalTitle').textContent = 'Editar CD';
@@ -635,16 +722,30 @@
     unlockBody();
   }
 
+  function hideResults() {
+    document.getElementById('searchResultsBox').style.display = 'none';
+    document.getElementById('searchResultsList').innerHTML = '';
+  }
+
   function updatePreview() {
     const url = document.getElementById('f_portada_url').value.trim();
-    document.getElementById('coverPreviewImg').src = url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e5e7eb"/></svg>';
+    document.getElementById('coverPreviewImg').src = url || PLACEHOLDER_IMG;
+  }
+
+  function openExternalWeb(site) {
+    const q = document.getElementById('f_titulo').value.trim() || document.getElementById('f_compositor').value.trim();
+    if (!q) {
+      alert('Escribe primero un título o compositor para buscar.');
+      return;
+    }
+    const url = site === 'castalbums'
+      ? `https://castalbums.org/search/?q=${encodeURIComponent(q)}`
+      : `https://www.soundtrackcollector.com/catalog/search.php?searchtext=${encodeURIComponent(q)}`;
+    window.open(url, '_blank', 'noopener');
   }
 
   async function saveCD(e) {
     e.preventDefault();
-    const cfg = getConfig();
-    if (!cfg.url || !cfg.pin) { openConfig(); return; }
-
     const btn = document.getElementById('btnSave');
     btn.disabled = true; btn.textContent = 'Guardando...';
 
@@ -652,14 +753,7 @@
     FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) item[f] = el.value.trim(); });
 
     try {
-      const res = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: cfg.pin, action: 'save', item })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error);
-
+      const data = await apiPost({ action: 'save', item });
       const idx = items.findIndex(x => x.id === data.item.id);
       if (idx >= 0) items[idx] = data.item; else items.push(data.item);
       localStorage.setItem(CACHE_KEY, JSON.stringify(items));
@@ -675,15 +769,8 @@
   async function deleteCD() {
     const id = document.getElementById('f_id').value;
     if (!id || !confirm('¿Seguro que quieres eliminar este CD del catálogo?')) return;
-    const cfg = getConfig();
     try {
-      const res = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: cfg.pin, action: 'delete', id })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error);
+      await apiPost({ action: 'delete', id });
       items = items.filter(x => x.id !== id);
       localStorage.setItem(CACHE_KEY, JSON.stringify(items));
       render();
@@ -693,12 +780,11 @@
     }
   }
 
-  // Escáner 1D (Quagga2) optimizado para códigos de barras EAN/UPC en iPhone
+  // Escáner 1D (Quagga2)
   let codeVotes = {};
   function onQuaggaDetected(result) {
     if (!result || !result.codeResult || !result.codeResult.code) return;
     const code = result.codeResult.code;
-    // Descartar lecturas con demasiados errores
     const errors = (result.codeResult.decodedCodes || [])
       .filter(x => x.error !== undefined)
       .map(x => x.error);
@@ -711,7 +797,7 @@
     if (codeVotes[code] >= 3) {
       document.getElementById('f_ean').value = code;
       stopScanner();
-      lookupMusicBrainz();
+      lookupAllSources();
     }
   }
 
@@ -770,7 +856,6 @@
     if (btn) btn.textContent = '📷 Escáner vivo';
   }
 
-  // Alternativa infalible en iPhone: hacer foto nítida al código de barras con la cámara nativa
   function scanBarcodeFromPhoto(e) {
     const file = e.target.files[0];
     e.target.value = '';
@@ -793,76 +878,88 @@
       URL.revokeObjectURL(url);
       if (result && result.codeResult && result.codeResult.code) {
         document.getElementById('f_ean').value = result.codeResult.code;
-        st.textContent = 'Código detectado: ' + result.codeResult.code + '. Buscando...';
-        lookupMusicBrainz();
+        st.textContent = 'Código detectado: ' + result.codeResult.code + '. Buscando en Discogs, iTunes y MusicBrainz...';
+        lookupAllSources();
       } else {
-        st.textContent = 'No se pudo leer el código en la foto. Prueba a acercarte un poco más y evitar reflejos del plástico.';
+        st.textContent = 'No se pudo leer el código en la foto. Acércate un poco más evitando reflejos del plástico.';
       }
     });
   }
 
-  // Autocompletado con MusicBrainz + Cover Art Archive (con soporte UPC 12 dígitos / EAN 13 dígitos)
-  async function searchMB(query) {
-    const res = await fetch(`https://musicbrainz.org/ws/2/release/?query=${query}&fmt=json&limit=1`);
-    const data = await res.json();
-    return (data.releases && data.releases.length) ? data.releases[0] : null;
-  }
-
-  async function lookupMusicBrainz() {
+  // Búsqueda multi-fuente a través de Google Apps Script (Discogs + iTunes + MusicBrainz)
+  async function lookupAllSources() {
     const ean = document.getElementById('f_ean').value.trim();
     const title = document.getElementById('f_titulo').value.trim();
     const st = document.getElementById('lookupStatus');
-    if (!ean && !title) { st.textContent = 'Introduce un código de barras o un título para buscar.'; return; }
+    hideResults();
 
-    st.textContent = 'Buscando en MusicBrainz...';
+    if (!ean && !title) {
+      st.textContent = 'Introduce un código de barras o escribe el título del CD para buscar.';
+      return;
+    }
+
+    st.textContent = 'Buscando en Discogs, iTunes y MusicBrainz...';
     try {
-      let rel = null;
-      if (ean) {
-        rel = await searchMB(`barcode:${encodeURIComponent(ean)}`);
-        // Si es EAN-13 que empieza por 0 (UPC americano), probar sin el 0 inicial
-        if (!rel && ean.length === 13 && ean.startsWith('0')) {
-          rel = await searchMB(`barcode:${encodeURIComponent(ean.slice(1))}`);
-        }
-      } else {
-        rel = await searchMB(`release:${encodeURIComponent(title)}`);
+      const data = await apiPost({ action: 'searchExternal', ean, title });
+      const results = data.results || [];
+      if (!results.length) {
+        st.textContent = 'Sin resultados en Discogs, iTunes ni MusicBrainz. Prueba buscando solo por título o usando los botones de CastAlbums / SoundtrackCollector.';
+        return;
       }
-
-      if (!rel) {
-        st.textContent = 'No encontrado por código. Puedes escribir el título y pulsar Buscar, o rellenarlo a mano.';
+      if (results.length === 1) {
+        st.textContent = `1 coincidencia en ${results[0].source}. Cargando ficha...`;
+        selectSearchResult(results[0]);
         return;
       }
 
-      if (!document.getElementById('f_titulo').value) document.getElementById('f_titulo').value = rel.title || '';
-      if (rel.date) document.getElementById('f_anio').value = rel.date.slice(0, 4);
-      if (rel['artist-credit'] && rel['artist-credit'].length) {
-        const artist = rel['artist-credit'].map(a => a.name).join(', ');
-        if (!document.getElementById('f_compositor').value) document.getElementById('f_compositor').value = artist;
-      }
-      if (rel['label-info'] && rel['label-info'][0] && rel['label-info'][0].label) {
-        document.getElementById('f_sello').value = rel['label-info'][0].label.name;
-      }
+      st.textContent = `${results.length} coincidencias encontradas. Toca la que corresponda a tu CD:`;
+      const box = document.getElementById('searchResultsBox');
+      const list = document.getElementById('searchResultsList');
+      list.innerHTML = '';
 
-      const detRes = await fetch(`https://musicbrainz.org/ws/2/release/${rel.id}?inc=recordings&fmt=json`);
-      const det = await detRes.json();
-      if (det.media && det.media.length) {
-        document.getElementById('f_discos').value = det.media.length;
-        const tracks = [];
-        det.media.forEach((m, mi) => {
-          if (det.media.length > 1) tracks.push(`--- Disco ${mi + 1} ---`);
-          (m.tracks || []).forEach(t => tracks.push(`${t.number}. ${t.title}`));
-        });
-        document.getElementById('f_pistas').value = tracks.join('\n');
-      }
+      results.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'res-item';
+        div.onclick = () => selectSearchResult(r);
+        const srcCls = r.source === 'Discogs' ? 'discogs' : (r.source === 'iTunes' ? 'itunes' : 'mb');
+        const meta = [r.year, r.label, r.edition].filter(Boolean).join(' · ');
+        div.innerHTML = `
+          <img src="${r.cover || PLACEHOLDER_IMG}" loading="lazy" />
+          <div class="res-info">
+            <div class="res-title">${esc(r.title)}</div>
+            <div class="res-sub"><span class="src-tag ${srcCls}">${esc(r.source)}</span>${esc(r.artist || '')}${meta ? ' · ' + esc(meta) : ''}</div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+      box.style.display = 'flex';
+    } catch (err) {
+      st.textContent = 'Error en la búsqueda: ' + err.message;
+    }
+  }
 
-      const coverUrl = `https://coverartarchive.org/release/${rel.id}/front-250`;
-      const imgCheck = await fetch(coverUrl);
-      if (imgCheck.ok) {
-        document.getElementById('f_portada_url').value = imgCheck.url;
+  async function selectSearchResult(r) {
+    const st = document.getElementById('lookupStatus');
+    hideResults();
+    st.textContent = `Cargando detalles y pistas desde ${r.source}...`;
+    try {
+      const data = await apiPost({ action: 'getReleaseDetails', source: r.source, id: r.id });
+      const d = data.details || {};
+      if (d.titulo) document.getElementById('f_titulo').value = d.titulo;
+      if (d.compositor) document.getElementById('f_compositor').value = d.compositor;
+      if (d.anio) document.getElementById('f_anio').value = d.anio;
+      if (d.sello) document.getElementById('f_sello').value = d.sello;
+      if (d.edicion) document.getElementById('f_edicion').value = d.edicion;
+      if (d.discos) document.getElementById('f_discos').value = d.discos;
+      if (d.ean && !document.getElementById('f_ean').value) document.getElementById('f_ean').value = d.ean;
+      if (d.portada_url) {
+        document.getElementById('f_portada_url').value = d.portada_url;
         updatePreview();
       }
-      st.textContent = 'Datos cargados. Revisa compositor/reparto y pulsa Guardar.';
+      if (d.pistas) document.getElementById('f_pistas').value = d.pistas;
+      st.textContent = `Datos cargados desde ${r.source}. Revisa compositor/reparto y pulsa Guardar.`;
     } catch (err) {
-      st.textContent = 'Error consultando MusicBrainz: ' + err.message;
+      st.textContent = 'Error cargando detalles: ' + err.message;
     }
   }
 
@@ -870,9 +967,6 @@
   async function uploadOwnCover(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const cfg = getConfig();
-    if (!cfg.url || !cfg.pin) { openConfig(); return; }
-
     const st = document.getElementById('lookupStatus');
     st.textContent = 'Comprimiendo y subiendo portada a Drive...';
 
@@ -888,18 +982,11 @@
       const base64 = canvas.toDataURL('image/jpeg', 0.8);
 
       try {
-        const res = await fetch(cfg.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            token: cfg.pin,
-            action: 'uploadCover',
-            filename: 'cd_' + Date.now() + '.jpg',
-            base64
-          })
+        const data = await apiPost({
+          action: 'uploadCover',
+          filename: 'cd_' + Date.now() + '.jpg',
+          base64
         });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
         document.getElementById('f_portada_url').value = data.url;
         updatePreview();
         st.textContent = 'Portada subida a tu carpeta Portadas_CD en Drive.';
