@@ -37,6 +37,76 @@
       position: fixed;
       width: 100%;
     }
+
+    /* Cortinilla de bienvenida (Splash Screen) */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(48px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom)) 24px;
+      text-align: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+      cursor: pointer;
+    }
+    #splashScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-center {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .splash-disc {
+      width: 84px;
+      height: 84px;
+      animation: splashPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .splash-title {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .splash-subtitle {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .splash-credits {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      width: min(300px, 85%);
+    }
+    .splash-credits strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .splash-hint {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #9ca3af;
+    }
+
     header {
       position: sticky; top: 0; z-index: 20;
       background: rgba(255,255,255,0.96);
@@ -226,7 +296,7 @@
     }
     .ean-actions button, .ean-actions label.btn-file {
       flex: 1;
-      min-width: 105px;
+      min-width: 100px;
       text-align: center;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -237,7 +307,20 @@
       font-weight: 500;
       cursor: pointer;
     }
+    .ean-actions button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
     .ean-actions input[type="file"] { display: none; }
+
+    .title-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .title-row input { flex: 1; min-width: 0; }
+    .title-row button { flex-shrink: 0; white-space: nowrap; }
 
     /* Resultados de búsqueda multi-fuente */
     .search-results {
@@ -339,16 +422,59 @@
     .cover-preview { display: flex; gap: 12px; align-items: center; width: 100%; min-width: 0; }
     .cover-preview img { width: 68px; height: 68px; border-radius: 8px; object-fit: cover; background: #e5e7eb; flex-shrink: 0; }
     .cover-inputs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cover-note { font-size: 0.76rem; color: var(--muted); }
+
+    .config-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .config-section h3 {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    .config-section p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
+
+<!-- Cortinilla de bienvenida con créditos -->
+<div id="splashScreen" onclick="hideSplash()">
+  <div></div>
+  <div class="splash-center">
+    <svg class="splash-disc" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#f7f8fa" stroke="#111827" stroke-width="2.5"/>
+      <circle cx="50" cy="50" r="34" stroke="#e5e7eb" stroke-width="1.5"/>
+      <circle cx="50" cy="50" r="24" stroke="#e5e7eb" stroke-width="1"/>
+      <path d="M50 4 A46 46 0 0 1 96 50" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="13" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+      <circle cx="50" cy="50" r="4.5" fill="#2563eb"/>
+    </svg>
+    <h1 class="splash-title">Catálogo CDs</h1>
+    <p class="splash-subtitle">Bandas Sonoras &amp; Musicales</p>
+  </div>
+  <div class="splash-credits">
+    <strong>Colección personal · J. Antonio Paredes Bordegé</strong>
+    <span>Versión 4.0 · 2026</span>
+    <span>Google Sheets &amp; Drive · Discogs · iTunes · MusicBrainz</span>
+    <span class="splash-hint">Toca para continuar</span>
+  </div>
+</div>
 
 <header>
   <div>
     <h1>Catálogo CDs <span class="count" id="countLabel"></span></h1>
   </div>
   <div class="actions">
-    <button onclick="openConfig()">⚙️</button>
+    <button onclick="openConfig()" title="Ajustes y herramientas">⚙️</button>
     <button onclick="syncData()">↻ Sincronizar</button>
     <button class="primary" onclick="openForm()">+ Añadir CD</button>
   </div>
@@ -398,15 +524,15 @@
 
       <div class="grid">
         <div class="field full">
-          <label>Código de barras (EAN / UPC) o búsqueda rápida</label>
+          <label>Código de barras (EAN / UPC)</label>
           <div class="ean-box">
-            <input type="text" inputmode="numeric" id="f_ean" placeholder="Escanea o escribe el código (o busca por título abajo)" />
+            <input type="text" inputmode="numeric" id="f_ean" placeholder="Escanea o escribe el código de barras" />
             <div class="ean-actions">
               <button type="button" id="btnScanLive" onclick="toggleScanner()">📷 Escáner vivo</button>
               <label class="btn-file">📸 Foto código
                 <input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" />
               </label>
-              <button type="button" class="primary" onclick="lookupAllSources()">🔍 Buscar CD</button>
+              <button type="button" class="primary" onclick="lookupAllSources('ean')">🔍 Buscar código</button>
             </div>
           </div>
 
@@ -419,7 +545,7 @@
 
           <div id="searchResultsBox" class="search-results">
             <div class="search-results-head">
-              <span>Elige la edición correcta:</span>
+              <span>Elige la edición correcta (o cierra para rellenar a mano):</span>
               <button type="button" style="padding:2px 8px;font-size:0.75rem;" onclick="hideResults()">Cerrar</button>
             </div>
             <div id="searchResultsList"></div>
@@ -428,10 +554,13 @@
 
         <div class="field full">
           <label>Obra / Título *</label>
-          <input type="text" id="f_titulo" required placeholder="Ej. Les Misérables, Cinema Paradiso..." />
+          <div class="title-row">
+            <input type="text" id="f_titulo" required placeholder="Ej. Les Misérables, Cinema Paradiso..." />
+            <button type="button" onclick="lookupAllSources('title')">🔍 Por título</button>
+          </div>
           <div class="ext-links">
-            <button type="button" onclick="openExternalWeb('castalbums')">🎭 Consultar en CastAlbums</button>
-            <button type="button" onclick="openExternalWeb('soundtrack')">🎬 Consultar en SoundtrackCollector</button>
+            <button type="button" onclick="openExternalWeb('castalbums')">🎭 CastAlbums</button>
+            <button type="button" onclick="openExternalWeb('soundtrack')">🎬 SoundtrackCollector</button>
           </div>
         </div>
 
@@ -492,12 +621,13 @@
         </div>
 
         <div class="field full">
-          <label>Portada (URL o foto propia)</label>
+          <label>Portada (se archiva en tu Drive a 600 px manteniendo proporción)</label>
           <div class="cover-preview">
             <img id="coverPreviewImg" src="" alt="" />
             <div class="cover-inputs">
               <input type="url" id="f_portada_url" placeholder="https://..." oninput="updatePreview()" />
               <input type="file" id="coverFile" accept="image/*" capture="environment" onchange="uploadOwnCover(event)" />
+              <span class="cover-note" id="coverDriveNote"></span>
             </div>
           </div>
         </div>
@@ -527,7 +657,7 @@
 <dialog id="configModal">
   <form onsubmit="saveConfig(event)">
     <div class="modal-head">
-      <h2>Conexión con Google Sheets</h2>
+      <h2>Ajustes y conexión</h2>
       <button type="button" onclick="closeConfig()">✕</button>
     </div>
     <div class="modal-body">
@@ -541,6 +671,16 @@
           <input type="password" id="cfg_pin" required />
         </div>
       </div>
+
+      <div class="config-section">
+        <h3>Copia de seguridad de carátulas en Google Drive</h3>
+        <p>Descarga a tu carpeta <strong>Portadas_CD</strong> (600 px, proporción original) cualquier carátula de tu catálogo que todavía apunte a una web externa.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="btnArchiveAll" onclick="archivePendingCovers()">📥 Guardar portadas pendientes en Drive</button>
+          <button type="button" onclick="showSplashAgain()">ℹ️ Ver créditos</button>
+        </div>
+        <div id="archiveStatus" class="status"></div>
+      </div>
     </div>
     <div class="modal-foot">
       <button type="submit" class="primary" style="margin-left:auto;">Guardar y sincronizar</button>
@@ -551,10 +691,28 @@
 <script>
   const CACHE_KEY = 'cd_catalog_items_v1';
   const CFG_KEY = 'cd_catalog_cfg_v1';
+  const DRIVE_COVER_PREFIX = 'https://lh3.googleusercontent.com/d/';
+  const COVER_TARGET_PX = 600;
   const PLACEHOLDER_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e5e7eb"/></svg>';
+
   let items = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
   let scannerRunning = false;
   let scrollPos = 0;
+  let splashTimer = null;
+
+  /* ===== Cortinilla de bienvenida ===== */
+  function hideSplash() {
+    if (splashTimer) { clearTimeout(splashTimer); splashTimer = null; }
+    const el = document.getElementById('splashScreen');
+    if (el) el.classList.add('hidden');
+  }
+  function showSplashAgain() {
+    closeConfig();
+    const el = document.getElementById('splashScreen');
+    el.classList.remove('hidden');
+    splashTimer = setTimeout(hideSplash, 3200);
+  }
+  splashTimer = setTimeout(hideSplash, 2000);
 
   function lockBody() {
     scrollPos = window.scrollY;
@@ -579,6 +737,7 @@
     const cfg = getConfig();
     document.getElementById('cfg_url').value = cfg.url || '';
     document.getElementById('cfg_pin').value = cfg.pin || '';
+    document.getElementById('archiveStatus').textContent = '';
     lockBody();
     document.getElementById('configModal').showModal();
   }
@@ -727,9 +886,22 @@
     document.getElementById('searchResultsList').innerHTML = '';
   }
 
+  function isExternalCoverUrl(url) {
+    const u = String(url || '').trim();
+    return /^https?:\/\//i.test(u) && !u.startsWith(DRIVE_COVER_PREFIX);
+  }
+
   function updatePreview() {
     const url = document.getElementById('f_portada_url').value.trim();
     document.getElementById('coverPreviewImg').src = url || PLACEHOLDER_IMG;
+    const note = document.getElementById('coverDriveNote');
+    if (!url) {
+      note.textContent = '';
+    } else if (url.startsWith(DRIVE_COVER_PREFIX)) {
+      note.textContent = '✓ Guardada en tu Google Drive (Portadas_CD).';
+    } else {
+      note.textContent = 'Enlace externo: al pulsar Guardar se copiará automáticamente a tu Drive (600 px).';
+    }
   }
 
   function openExternalWeb(site) {
@@ -744,15 +916,75 @@
     window.open(url, '_blank', 'noopener');
   }
 
+  /* ===== Normalización de carátulas (lado mayor = 600 px, proporción original) ===== */
+  function normalizeImageToBase64(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const longest = Math.max(img.width, img.height);
+        if (!longest) { reject(new Error('Imagen inválida')); return; }
+        const scale = COVER_TARGET_PX / longest;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = () => reject(new Error('No se pudo procesar la imagen'));
+      img.src = src;
+    });
+  }
+
+  function makeSafeFilename(title) {
+    const slug = String(title || 'cd')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'cd';
+    return `${slug}_${Date.now()}.jpg`;
+  }
+
+  async function archiveExternalCoverToDrive(externalUrl, title) {
+    const fetched = await apiPost({ action: 'fetchImageBase64', url: externalUrl });
+    const normalizedBase64 = await normalizeImageToBase64(fetched.dataUri);
+    const uploaded = await apiPost({
+      action: 'uploadCover',
+      filename: makeSafeFilename(title),
+      base64: normalizedBase64
+    });
+    return uploaded.url;
+  }
+
   async function saveCD(e) {
     e.preventDefault();
     const btn = document.getElementById('btnSave');
-    btn.disabled = true; btn.textContent = 'Guardando...';
+    btn.disabled = true;
 
     const item = {};
     FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) item[f] = el.value.trim(); });
 
     try {
+      // Si la portada es externa, descargarla, normalizarla a 600px y guardarla en Drive
+      if (isExternalCoverUrl(item.portada_url)) {
+        btn.textContent = 'Archivando portada...';
+        try {
+          const driveUrl = await archiveExternalCoverToDrive(item.portada_url, item.titulo);
+          item.portada_url = driveUrl;
+          document.getElementById('f_portada_url').value = driveUrl;
+          updatePreview();
+        } catch (imgErr) {
+          console.warn('No se pudo archivar portada externa, se conserva enlace original:', imgErr);
+        }
+      }
+
+      btn.textContent = 'Guardando...';
       const data = await apiPost({ action: 'save', item });
       const idx = items.findIndex(x => x.id === data.item.id);
       if (idx >= 0) items[idx] = data.item; else items.push(data.item);
@@ -762,8 +994,43 @@
     } catch (err) {
       alert('Error al guardar: ' + err.message);
     } finally {
-      btn.disabled = false; btn.textContent = 'Guardar';
+      btn.disabled = false;
+      btn.textContent = 'Guardar';
     }
+  }
+
+  async function archivePendingCovers() {
+    const pending = items.filter(it => isExternalCoverUrl(it.portada_url));
+    const st = document.getElementById('archiveStatus');
+    const btn = document.getElementById('btnArchiveAll');
+    if (!pending.length) {
+      st.textContent = 'Todas las carátulas de tu catálogo ya están en Drive (o sin imagen).';
+      return;
+    }
+
+    btn.disabled = true;
+    let okCount = 0;
+    let errCount = 0;
+
+    for (let i = 0; i < pending.length; i++) {
+      const it = pending[i];
+      st.textContent = `Archivando ${i + 1} de ${pending.length}: ${it.titulo}...`;
+      try {
+        const driveUrl = await archiveExternalCoverToDrive(it.portada_url, it.titulo);
+        const updated = Object.assign({}, it, { portada_url: driveUrl });
+        await apiPost({ action: 'save', item: updated });
+        const idx = items.findIndex(x => x.id === it.id);
+        if (idx >= 0) items[idx] = updated;
+        okCount++;
+      } catch (err) {
+        errCount++;
+      }
+    }
+
+    localStorage.setItem(CACHE_KEY, JSON.stringify(items));
+    render();
+    st.textContent = `Completado: ${okCount} guardadas en Drive` + (errCount ? `, ${errCount} con error.` : '.');
+    btn.disabled = false;
   }
 
   async function deleteCD() {
@@ -797,7 +1064,7 @@
     if (codeVotes[code] >= 3) {
       document.getElementById('f_ean').value = code;
       stopScanner();
-      lookupAllSources();
+      lookupAllSources('ean');
     }
   }
 
@@ -878,41 +1145,52 @@
       URL.revokeObjectURL(url);
       if (result && result.codeResult && result.codeResult.code) {
         document.getElementById('f_ean').value = result.codeResult.code;
-        st.textContent = 'Código detectado: ' + result.codeResult.code + '. Buscando en Discogs, iTunes y MusicBrainz...';
-        lookupAllSources();
+        st.textContent = 'Código detectado: ' + result.codeResult.code + '. Buscando...';
+        lookupAllSources('ean');
       } else {
         st.textContent = 'No se pudo leer el código en la foto. Acércate un poco más evitando reflejos del plástico.';
       }
     });
   }
 
-  // Búsqueda multi-fuente a través de Google Apps Script (Discogs + iTunes + MusicBrainz)
-  async function lookupAllSources() {
-    const ean = document.getElementById('f_ean').value.trim();
-    const title = document.getElementById('f_titulo').value.trim();
+  // Búsqueda multi-fuente: modo 'ean' o 'title' (sin borrar el EAN al buscar por título)
+  // Siempre muestra el selector para confirmar antes de rellenar la ficha
+  async function lookupAllSources(mode = 'auto') {
+    const eanVal = document.getElementById('f_ean').value.trim();
+    const titleVal = document.getElementById('f_titulo').value.trim();
     const st = document.getElementById('lookupStatus');
     hideResults();
 
-    if (!ean && !title) {
-      st.textContent = 'Introduce un código de barras o escribe el título del CD para buscar.';
-      return;
+    let searchEan = '';
+    let searchTitle = '';
+
+    if (mode === 'ean') {
+      if (!eanVal) { st.textContent = 'Escribe o escanea un código de barras primero.'; return; }
+      searchEan = eanVal;
+    } else if (mode === 'title') {
+      if (!titleVal) { st.textContent = 'Escribe un título en el campo Obra / Título para buscar.'; return; }
+      searchTitle = titleVal;
+    } else {
+      if (!eanVal && !titleVal) { st.textContent = 'Introduce un código de barras o un título para buscar.'; return; }
+      searchEan = eanVal;
+      searchTitle = eanVal ? '' : titleVal;
     }
 
-    st.textContent = 'Buscando en Discogs, iTunes y MusicBrainz...';
+    st.textContent = searchEan
+      ? `Buscando código ${searchEan} en Discogs, iTunes y MusicBrainz...`
+      : `Buscando "${searchTitle}" en Discogs, iTunes y MusicBrainz...`;
+
     try {
-      const data = await apiPost({ action: 'searchExternal', ean, title });
+      const data = await apiPost({ action: 'searchExternal', ean: searchEan, title: searchTitle });
       const results = data.results || [];
       if (!results.length) {
-        st.textContent = 'Sin resultados en Discogs, iTunes ni MusicBrainz. Prueba buscando solo por título o usando los botones de CastAlbums / SoundtrackCollector.';
-        return;
-      }
-      if (results.length === 1) {
-        st.textContent = `1 coincidencia en ${results[0].source}. Cargando ficha...`;
-        selectSearchResult(results[0]);
+        st.textContent = searchEan
+          ? 'Sin resultados por código. Escribe el título abajo y pulsa "🔍 Por título".'
+          : 'Sin resultados en Discogs, iTunes ni MusicBrainz. Prueba con CastAlbums o SoundtrackCollector.';
         return;
       }
 
-      st.textContent = `${results.length} coincidencias encontradas. Toca la que corresponda a tu CD:`;
+      st.textContent = `${results.length} coincidencia${results.length === 1 ? '' : 's'} encontrada${results.length === 1 ? '' : 's'}. Toca la que quieras cargar:`;
       const box = document.getElementById('searchResultsBox');
       const list = document.getElementById('searchResultsList');
       list.innerHTML = '';
@@ -933,6 +1211,7 @@
         list.appendChild(div);
       });
       box.style.display = 'flex';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
       st.textContent = 'Error en la búsqueda: ' + err.message;
     }
@@ -957,43 +1236,38 @@
         updatePreview();
       }
       if (d.pistas) document.getElementById('f_pistas').value = d.pistas;
-      st.textContent = `Datos cargados desde ${r.source}. Revisa compositor/reparto y pulsa Guardar.`;
+      st.textContent = `Datos cargados desde ${r.source}. Revisa la ficha y pulsa Guardar (la portada se copiará a tu Drive).`;
     } catch (err) {
       st.textContent = 'Error cargando detalles: ' + err.message;
     }
   }
 
-  // Comprimir foto propia y subirla a Google Drive vía Apps Script
+  // Foto propia de portada: normalizada a 600 px manteniendo proporción y subida a Drive
   async function uploadOwnCover(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
+
     const st = document.getElementById('lookupStatus');
-    st.textContent = 'Comprimiendo y subiendo portada a Drive...';
+    st.textContent = 'Normalizando a 600 px y subiendo portada a Drive...';
+    const objUrl = URL.createObjectURL(file);
 
-    const img = new Image();
-    img.src = URL.createObjectURL(file);
-    img.onload = async () => {
-      const max = 600;
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const base64 = canvas.toDataURL('image/jpeg', 0.8);
-
-      try {
-        const data = await apiPost({
-          action: 'uploadCover',
-          filename: 'cd_' + Date.now() + '.jpg',
-          base64
-        });
-        document.getElementById('f_portada_url').value = data.url;
-        updatePreview();
-        st.textContent = 'Portada subida a tu carpeta Portadas_CD en Drive.';
-      } catch (err) {
-        st.textContent = 'Error subiendo portada: ' + err.message;
-      }
-    };
+    try {
+      const base64 = await normalizeImageToBase64(objUrl);
+      const title = document.getElementById('f_titulo').value.trim() || 'cd';
+      const data = await apiPost({
+        action: 'uploadCover',
+        filename: makeSafeFilename(title),
+        base64
+      });
+      document.getElementById('f_portada_url').value = data.url;
+      updatePreview();
+      st.textContent = 'Portada guardada en tu carpeta Portadas_CD de Drive (600 px).';
+    } catch (err) {
+      st.textContent = 'Error subiendo portada: ' + err.message;
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   }
 
   render();
